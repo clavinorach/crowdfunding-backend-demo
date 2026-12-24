@@ -10,19 +10,7 @@ A backend-only learning project exploring how authentication, ownership and tran
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  C[HTTP client] --> G[Gin router]
-  G --> A[JWT authentication]
-  G --> P[Public campaign and auth handlers]
-  A --> H[Protected handlers]
-  P --> S[User and campaign services]
-  H --> S
-  H --> T[Transaction service]
-  S --> R[GORM repositories]
-  T --> R
-  R --> D[(SQLite / optional MySQL)]
-```
+![HTTP API, Gin handlers, services and database architecture](docs/architecture.svg)
 
 The public API exposes registration, sign-in and campaign browsing. Protected routes resolve the authenticated user before allowing writes. Services enforce ownership and validate domain inputs; repositories perform the database operations.
 
@@ -37,29 +25,15 @@ The public API exposes registration, sign-in and campaign browsing. Protected ro
 
 ### Pledge confirmation
 
-```mermaid
-sequenceDiagram
-  participant Client
-  participant API as Gin API
-  participant Service as Transaction service
-  participant DB as SQLite
-  Client->>API: POST /transactions
-  API->>Service: Create pending pledge for authenticated user
-  Service->>DB: Insert pending record
-  DB-->>Client: Pending pledge via API
-  Client->>API: POST /transactions/:id/confirm
-  API->>Service: Confirm owned pledge
-  Service->>DB: Atomic conditional update and campaign total increment
-  alt First successful confirmation
-    DB-->>Service: Paid and campaign totals updated
-    Service-->>Client: Confirmation response
-  else Invalid or already confirmed
-    DB-->>Service: No duplicate increment
-    Service-->>Client: Conflict or rejection
-  end
-```
+![Simulated pledge state transition and atomic repeat-confirmation protection](docs/pledge-lifecycle.svg)
 
 This repository has no frontend, so its interface is the HTTP API rather than a screen-based app. The historical [portfolio case study](https://clavinorach.vercel.app/projects/crowdfunding-platform-backend) describes the original coursework and payment sandbox; the diagrams here describe the sanitized demo specifically.
+
+### Data model
+
+![Logical entity relationships in the Go domain objects](docs/data-model.svg)
+
+The diagram reflects the GORM domain IDs and relationships; it omits timestamps and non-key attributes for readability. Pledges reference both a campaign and an account.
 
 ## Tech stack
 
